@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>オフライン棚</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="オフライン棚">
+<style>:root{color-scheme:light dark;--bg:light-dark(#f4f6f7,#14181b);--card:light-dark(#fff,#1f262a);--ink:light-dark(#1b2328,#eef2f4);--sub:light-dark(#5a6870,#a3b0b7);--line:light-dark(#d5dde1,#38434a);--ac:light-dark(#0b6076,#7cc7dc)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"Hiragino Sans",sans-serif}main{max-width:560px;margin:auto;padding:32px 18px 60px}h1{font-size:26px;margin:0 0 18px}
+a.d{display:block;padding:16px;margin:10px 0;background:var(--card);border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;font-weight:700;font-size:17px}
+input,button{font:inherit;width:100%;min-height:48px;border-radius:8px;border:1px solid var(--line);padding:8px 12px;background:var(--card);color:var(--ink)}button{background:var(--ac);color:var(--bg);font-weight:700;border:0;margin-top:10px}button:disabled{opacity:.5}
+#up{background:none;color:var(--ac);border:1px solid var(--line);margin-top:22px}p{color:var(--sub);font-size:14px}[hidden]{display:none!important}</style></head><body><main><h1>オフライン棚</h1>
+<div id="docs" hidden></div>
+<form id="f" hidden><label for="k">合言葉</label><input id="k" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button id="go">この端末に保存する</button></form>
+<button id="up" type="button" hidden>最新を取り込む</button><p id="m" role="status">確認しています…</p></main>
+<script>
+const $=i=>document.getElementById(i),say=t=>$('m').textContent=t,un=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+const idb=(mode,f)=>new Promise((ok,ng)=>{const r=indexedDB.open('shelf',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onerror=()=>ng(r.error);r.onsuccess=()=>{const t=r.result.transaction('kv',mode),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q.result);t.onerror=()=>ng(t.error)}});
+const get=k=>idb('readonly',s=>s.get(k)),put=(k,v)=>idb('readwrite',s=>s.put(v,k));
+const net=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('net');return r};
+const derive=async(w,x)=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:un(x.salt),iterations:x.iter},await crypto.subtle.importKey('raw',new TextEncoder().encode(w.normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g,'')),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);
+const show=async()=>{const x=await get('meta');if(!x)return false;const c=await caches.open('docs');for(const d of x.docs)if(!await c.match(new URL('p/'+d.id+'.html',location)))return false;
+ $('docs').replaceChildren(...x.docs.map(d=>{const a=document.createElement('a');a.className='d';a.href='p/'+d.id+'.html';a.textContent=d.name;return a}));$('docs').hidden=$('up').hidden=false;$('f').hidden=true;say('保存済み（'+x.built+' 時点の内容）。圏外でも開けます。');return true};
+const save=async(key,x)=>{const out=[];for(const d of x.docs){say(`保存しています… ${out.length+1} / ${x.docs.length}`);const b=new Uint8Array(await(await net(d.file)).arrayBuffer());out.push([d.id,await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:new TextEncoder().encode(d.id)},key,b.slice(12))])}
+ const c=await caches.open('docs');for(const[id,b]of out)await c.put(new URL('p/'+id+'.html',location),new Response(b,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+ await put('key',key);await put('meta',x);await navigator.serviceWorker.ready;navigator.storage?.persist?.()};
+const err=e=>say(e.name==='OperationError'?'合言葉が違います。':'保存できませんでした。電波のある所でもう一度試してください。');
+$('f').onsubmit=async e=>{e.preventDefault();$('go').disabled=true;try{say('準備しています…');const x=await(await net('meta.json')).json();await save(await derive($('k').value,x),x);await show()}catch(e){err(e)}$('go').disabled=false};
+$('up').onclick=async()=>{$('up').disabled=true;try{const x=await(await net('meta.json')).json(),old=await get('meta');if(x.v===old.v)say('すでに最新です（'+old.built+' 時点）。');else if(x.salt!==old.salt){$('f').hidden=false;say('合言葉が変わりました。新しい合言葉を入れてください。')}else{await save(await get('key'),x);await show()}}catch(e){err(e)}$('up').disabled=false};
+(async()=>{if(!('serviceWorker'in navigator))return say('このブラウザでは保存できません。Safari の通常タブで開いてください。');try{await navigator.serviceWorker.register('sw.js');if(!await show()){$('f').hidden=false;say('最初の1回だけ、電波のある所で合言葉を入れてください（約9MB）。')}}catch(e){say('この開き方では保存できません。プライベートブラウズを切り、Safari の通常タブで開いてください。')}})();
+</script></body></html>

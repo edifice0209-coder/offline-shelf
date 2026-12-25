@@ -1,0 +1,1 @@
+{"name": "オフライン棚", "short_name": "オフライン棚", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#f4f6f7", "theme_color": "#0b6076", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}
