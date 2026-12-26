@@ -7,7 +7,7 @@ input,button{font:inherit;width:100%;min-height:48px;border-radius:8px;border:1p
 #up{background:none;color:var(--ac);border:1px solid var(--line);margin-top:22px}p{color:var(--sub);font-size:14px}[hidden]{display:none!important}
 @media(max-height:420px){main{padding-top:16px}h1{margin-bottom:8px}}@media(min-width:900px) and (max-width:999px){main{max-width:none;padding-inline:32px}#docs{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}form,#up{max-width:calc(50% - 16px)}}</style></head><body><main><h1>オフライン棚</h1>
 <div id="docs" hidden></div>
-<form id="f" hidden><label for="k">合言葉</label><input id="k" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button id="go">この端末に保存する</button></form>
+<form id="f" hidden><label for="k" id="l">合言葉</label><input id="k" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button id="go">この端末に保存する</button></form>
 <button id="up" type="button" hidden>最新を取り込む</button><p id="m" role="status">確認しています…</p></main>
 <script>
 const $=i=>document.getElementById(i),say=t=>$('m').textContent=t,un=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
@@ -17,11 +17,19 @@ const net=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new
 const derive=async(w,x)=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:un(x.salt),iterations:x.iter},await crypto.subtle.importKey('raw',new TextEncoder().encode(w.normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g,'')),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);
 const show=async()=>{const x=await get('meta');if(!x)return false;const c=await caches.open('docs');for(const d of x.docs)if(!await c.match(new URL('p/'+d.id+'.html',location)))return false;
  $('docs').replaceChildren(...x.docs.map(d=>{const a=document.createElement('a');a.className='d';a.href='p/'+d.id+'.html';a.textContent=d.name;return a}));$('docs').hidden=$('up').hidden=false;$('f').hidden=true;say('保存済み（'+x.built+' 時点の内容）。圏外でも開けます。');return true};
-const save=async(key,x)=>{const out=[];for(const d of x.docs){say(`保存しています… ${out.length+1} / ${x.docs.length}`);const b=new Uint8Array(await(await net(d.file)).arrayBuffer());out.push([d.id,await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:new TextEncoder().encode(d.id)},key,b.slice(12))])}
+// 合言葉はページごとに変えられる（docs[].salt があればそのページ専用）。鍵は salt ごとに keys に持つ
+let X=null,K=null,ask=null;const got=new Map(),sl=(d,x)=>d.salt||x.salt;
+const load=async()=>{K=await get('keys');if(!K){K={};const k=await get('key'),o=await get('meta');if(k&&o)K[o.salt]=k}};
+const open1=async(d,key)=>{if(!got.has(d.id))got.set(d.id,new Uint8Array(await(await net(d.file)).arrayBuffer()));const b=got.get(d.id);return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:new TextEncoder().encode(d.id)},key,b.slice(12))};
+const next=async()=>{const need=X.docs.find(d=>!K[sl(d,X)]);
+ if(need){ask=sl(need,X);const own=!!need.salt;$('l').textContent=own?'「'+need.name+'」の新しい合言葉':'合言葉';$('k').value='';$('f').hidden=false;$('up').hidden=true;say(own?'「'+need.name+'」だけ合言葉が変わりました。新しい合言葉を1回入れてください。':'最初の1回だけ、合言葉を入れてください。');return}
+ const out=[];for(const d of X.docs){say(`保存しています… ${out.length+1} / ${X.docs.length}`);out.push([d.id,await open1(d,K[sl(d,X)])])}
  const c=await caches.open('docs');for(const[id,b]of out)await c.put(new URL('p/'+id+'.html',location),new Response(b,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
- await put('key',key);await put('meta',x);await navigator.serviceWorker.ready;navigator.storage?.persist?.()};
+ await put('keys',K);await put('meta',X);got.clear();await navigator.serviceWorker.ready;navigator.storage?.persist?.();await show()};
+const begin=async()=>{X=await(await net('meta.json')).json();got.clear();await load()};
 const err=e=>say(e.name==='OperationError'?'合言葉が違います。':'保存できませんでした。電波のある所でもう一度試してください。');
-$('f').onsubmit=async e=>{e.preventDefault();$('go').disabled=true;try{say('準備しています…');const x=await(await net('meta.json')).json();await save(await derive($('k').value,x),x);await show()}catch(e){err(e)}$('go').disabled=false};
-$('up').onclick=async()=>{$('up').disabled=true;try{const x=await(await net('meta.json')).json(),old=await get('meta');if(x.v===old.v)say('すでに最新です（'+old.built+' 時点）。');else if(x.salt!==old.salt){$('f').hidden=false;say('合言葉が変わりました。新しい合言葉を入れてください。')}else{await save(await get('key'),x);await show()}}catch(e){err(e)}$('up').disabled=false};
-(async()=>{if(!('serviceWorker'in navigator))return say('このブラウザでは保存できません。Safari の通常タブで開いてください。');try{await navigator.serviceWorker.register('sw.js');if(!await show()){$('f').hidden=false;say('最初の1回だけ、電波のある所で合言葉を入れてください（約9MB）。')}}catch(e){say('この開き方では保存できません。プライベートブラウズを切り、Safari の通常タブで開いてください。')}})();
+$('f').onsubmit=async e=>{e.preventDefault();$('go').disabled=true;try{say('確かめています…');if(!X){await begin();ask=sl(X.docs.find(d=>!K[sl(d,X)])||X.docs[0],X)}
+ const key=await derive($('k').value,{salt:ask,iter:X.iter});await open1(X.docs.find(d=>sl(d,X)===ask),key);K[ask]=key;await next()}catch(e){err(e)}$('go').disabled=false};
+$('up').onclick=async()=>{$('up').disabled=true;try{say('確認しています…');const old=await get('meta');await begin();if(X.v===old.v)say('すでに最新です（'+old.built+' 時点）。');else await next()}catch(e){err(e)}$('up').disabled=false};
+(async()=>{if(!('serviceWorker'in navigator))return say('このブラウザでは保存できません。Safari の通常タブで開いてください。');try{await navigator.serviceWorker.register('sw.js');if(!await show()){$('f').hidden=false;say('最初の1回だけ、電波のある所で合言葉を入れてください（約14MB）。')}}catch(e){say('この開き方では保存できません。プライベートブラウズを切り、Safari の通常タブで開いてください。')}})();
 </script></body></html>
