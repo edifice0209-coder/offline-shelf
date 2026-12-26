@@ -4,7 +4,8 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"Hiragino Sans",sans-serif}main{max-width:560px;margin:auto;padding:32px 18px 60px}h1{font-size:26px;margin:0 0 18px}
 a.d{display:block;padding:16px;margin:10px 0;background:var(--card);border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;font-weight:700;font-size:17px}
 input,button{font:inherit;width:100%;min-height:48px;border-radius:8px;border:1px solid var(--line);padding:8px 12px;background:var(--card);color:var(--ink)}button{background:var(--ac);color:var(--bg);font-weight:700;border:0;margin-top:10px}button:disabled{opacity:.5}
-#up{background:none;color:var(--ac);border:1px solid var(--line);margin-top:22px}p{color:var(--sub);font-size:14px}[hidden]{display:none!important}</style></head><body><main><h1>オフライン棚</h1>
+#up{background:none;color:var(--ac);border:1px solid var(--line);margin-top:22px}p{color:var(--sub);font-size:14px}[hidden]{display:none!important}
+@media(max-height:420px){main{padding-top:16px}h1{margin-bottom:8px}}@media(min-width:900px) and (max-width:999px){main{max-width:none;padding-inline:32px}#docs{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}form,#up{max-width:calc(50% - 16px)}}</style></head><body><main><h1>オフライン棚</h1>
 <div id="docs" hidden></div>
 <form id="f" hidden><label for="k">合言葉</label><input id="k" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button id="go">この端末に保存する</button></form>
 <button id="up" type="button" hidden>最新を取り込む</button><p id="m" role="status">確認しています…</p></main>
