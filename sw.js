@@ -1,4 +1,4 @@
-const V='shell-de55775072',SHELL=['./','manifest.webmanifest','icon.png'];
+const V='shell-0dd435f2eb',SHELL=['./','manifest.webmanifest','icon.png'];
 /* iPhone Duo 対応。保存済みのページ（暗号化した中身）は作り直さず、開くときに CSS を差し込む。
    元のアーティファクトにも同じ CSS を入れてあり、目印 duo-fit があるページには何もしない。 */
 const FIT={
@@ -11,15 +11,15 @@ bio:{css:`#app{left:env(safe-area-inset-left);right:env(safe-area-inset-right)}
 js:[["const wide=()=>innerWidth>=1000;","const mq=matchMedia('(min-width:900px)'),wide=()=>mq.matches;"],
 ["addEventListener('hashchange',route);","addEventListener('hashchange',route);\n// 開いたまま折りたたみ・回転したとき\nmq.addEventListener('change',()=>{$('#map').inert=!!cur&&!wide();mark(wide()&&cur<24?cur:0);if(cur&&wide())requestAnimationFrame(()=>requestAnimationFrame(()=>show(cur)))});"]]}};
 /* 閉じた iPhone Duo では、Safari の操作ボタンが右端の帯に縦に並ぶ。帯の中にはページから置けないので、
-   「← 一覧」などのボタンを帯のすぐ左に縦に並べる。ほかの端末や開いた画面では元の位置のまま。
+   「← 一覧」などのボタンを帯のすぐ左、画面の右下に縦に並べる。ほかの端末や開いた画面では元の位置のまま。
    判定：iPhone で、画面の幅がページの幅より 40〜200px 広い（＝帯がある）か、Duo の外側画面の幅のとき */
 const RAIL=`<style>#duo-rail{display:none}
-html.duo #duo-rail{display:flex;flex-direction:column;gap:6px;position:fixed;right:6px;top:50%;transform:translateY(-50%);z-index:20}
+html.duo #duo-rail{display:flex;flex-direction:column;gap:6px;position:fixed;right:6px;bottom:max(10px,env(safe-area-inset-bottom));z-index:20}
 #duo-rail button{all:unset;box-sizing:border-box;width:52px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;text-align:center;font:700 11.5px/1.2 -apple-system,"Hiragino Sans",sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;background:light-dark(#fffffff0,#262b2ff0);color:light-dark(#1b2328,#eef2f4);border:1px solid light-dark(#8b979e,#66737b);box-shadow:0 1px 5px #0004}
 #duo-rail button[data-big]{font-size:22px}#duo-rail button[aria-pressed=true]{background:light-dark(#1b2328,#eef2f4);color:light-dark(#fff,#1b2328)}
 #duo-rail button:focus-visible{outline:3px solid #2f7fd0;outline-offset:2px}#duo-rail button[hidden]{display:none}
 #duo-rail{transition:opacity .2s,visibility .2s}#duo-rail.away{opacity:0;visibility:hidden}
-html.duo #view{margin-right:56px}html.duo form.bar{padding-right:46px}
+html.duo #view{margin-right:56px}html.duo .leg{margin-right:62px;padding-right:0}html.duo #msg{left:12px;transform:none;max-width:calc(100vw - 82px)}html.duo form.bar{padding-right:46px}
 html.duo .duo-moved{display:none!important}</style>
 <script>(()=>{const H=document.documentElement,q=s=>document.querySelector(s),back=q('a[href="../"]');if(!back)return;
 const open=()=>!!q('.open #read'),L=[[back,()=>'一覧'],
