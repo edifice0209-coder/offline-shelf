@@ -1,4 +1,4 @@
-const V='shell-0bcc62fbba',SHELL=['./','manifest.webmanifest','icon.png'];
+const V='shell-367fca2642',SHELL=['./','manifest.webmanifest','icon.png'];
 /* iPhone Duo 対応。保存済みのページ（暗号化した中身）は作り直さず、開くときに CSS を差し込む。
    元のアーティファクトにも同じ CSS を入れてあり、目印 duo-fit があるページには何もしない。 */
 /* 生化学マップと同じ形式：画面の端まで広げ、題名とボタンを上のバーに置く。目印は class="appbar" */
@@ -31,6 +31,7 @@ js:[["const wide=()=>innerWidth>=1000;","const mq=matchMedia('(min-width:900px)'
 /* 閉じた iPhone Duo では、Safari の操作ボタンが右端の帯に縦に並ぶ。viewport-fit=cover のページは帯の下まで
    広がるので、「← 一覧」などのボタンを帯の中の右下に縦に並べる（生化学マップで実機表示を本人が確認した形）。
    開いた画面も同じ：横向きは右の帯、縦向きは上の帯（時計などのある右端 144px は空ける）に横並び。
+   縦向きの帯は 82px あるが、余白が目立つので 62px に詰めた（本人の希望）。
    閉じた横向きは右下にカメラがあるので 90px 上げる。左右逆に回したときは左の帯。寸法は safearea.info（Xcode 27.1）。
    cover のないページでは帯のすぐ左になる。ほかの端末や開いた画面では元の位置のまま。
    判定：iPhone で、画面の幅がページの幅より 40〜200px 広い（＝帯がある）か、右・左の片側だけ、または上に70px以上の余白（safe-area）があるか、Duo の外側画面の幅のとき */
@@ -43,8 +44,8 @@ html.duo #duo-rail{display:flex;flex-direction:column;gap:6px;position:fixed;rig
 html.duo #view{margin-right:56px}html.duo .leg{margin-right:62px;padding-right:0}html.duo #msg{left:12px;transform:none;max-width:calc(100vw - 20px - max(62px,env(safe-area-inset-right)))}html.duo form.bar{padding-right:max(0px,46px - env(safe-area-inset-right))}
 html.duo .duo-moved{display:none!important}
 html.duo-cam #duo-rail{bottom:90px}html.duo-left #duo-rail{right:auto;left:6px}
-html.duo-top{--bar:82px}html.duo-top #duo-rail{flex-direction:row;top:17px;bottom:auto;right:152px;z-index:40}
-html.duo-top .appbar,html.duo-top .top{height:82px;padding-top:0;padding-bottom:0}html.duo-top .appbar a{display:none}
+html.duo-top{--bar:62px}html.duo-top #duo-rail{flex-direction:row;top:7px;bottom:auto;right:152px;z-index:40}
+html.duo-top :is(.appbar,#map>.top,#read .bar){height:62px;padding-top:0;padding-bottom:0;padding-left:22px}html.duo-top #read .bar a{margin-left:0}html.duo-top header:not(#x){padding-top:4px}html.duo-top header p{padding-right:124px}html.duo-top .appbar a{display:none}
 html:is(.duo-top,.duo-left) :is(#view,.leg){margin-right:0}html:is(.duo-top,.duo-left) form.bar{padding-right:0}</style>
 <script>(()=>{const H=document.documentElement,q=s=>document.querySelector(s),back=q('a[href="../"]');if(!back)return;
 const open=()=>!!q('.open #read'),L=[[back,()=>'一覧'],
