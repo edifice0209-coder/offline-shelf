@@ -1,4 +1,4 @@
-const V='shell-a4d4aa8266',SHELL=['./','manifest.webmanifest','icon.png'];
+const V='shell-8ba3379d38',SHELL=['./','manifest.webmanifest','icon.png'];
 /* iPhone Duo 対応。保存済みのページ（暗号化した中身）は作り直さず、開くときに CSS を差し込む。
    元のアーティファクトにも同じ CSS を入れてあり、目印 duo-fit があるページには何もしない。 */
 /* 生化学マップと同じ形式：画面の端まで広げ、題名とボタンを上のバーに置く。目印は class="appbar" */
@@ -15,6 +15,9 @@ ${more}
 const BAR={
 fes:{h:'<h1>グラブルフェス2026 しおり</h1>',a:'<a href="#map">MAP</a>',css:barCss('var(--paper)',`html{scroll-padding-top:calc(var(--bar) + 46px)}#nowbar{top:var(--bar);box-shadow:0 0 0 100vmax var(--accent-soft);clip-path:inset(0 -100vmax)}header.top{padding-top:14px}#big button{top:calc(12px + env(safe-area-inset-top))!important;right:calc(12px + env(safe-area-inset-right))!important}`)},
 tokyo:{h:'<h1>東京の行きたいところリスト</h1>',a:'<a href="#bar">探す</a>',css:barCss('var(--sky)',`html{scroll-padding-top:var(--bar)}header{margin:0 calc(-1*env(safe-area-inset-right)) 0 calc(-1*env(safe-area-inset-left));padding:10px calc(max(5vw,16px) + env(safe-area-inset-right)) 0 calc(max(5vw,16px) + env(safe-area-inset-left))}#msg{bottom:calc(18px + env(safe-area-inset-bottom))}`)}};
+/* 棚での呼び名。保存済みのページの題名を、開くときに置き換える（元のアーティファクトの題名は変えない） */
+const NAME={tokyo:['東京の行きたいところリスト','旅行リスト'],note:['ノート','実験ノート']};
+const name=(t,id)=>{const n=NAME[id];if(n)for(const g of['title','h1'])t=t.replace(`<${g}>${n[0]}</${g}>`,`<${g}>${n[1]}</${g}>`);return t};
 const bar=(t,id)=>{const b=BAR[id];if(!b||!t.includes(BACK))return t;
 if(t.includes('<div class="appbar">'+b.h))return t.replace(BACK,'').replace('<div class="appbar">'+b.h,x=>x+LIST);
 const v='initial-scale=1"';if([v,b.h,'</style>'].some(x=>!t.includes(x)))return t;
@@ -68,7 +71,7 @@ const m=q('#app');if(m)new MutationObserver(sync).observe(m,{attributes:true,att
 const fit=async(r,id)=>{const f=FIT[id]||{css:''},raw=r.clone();try{let t=await r.text();
 if(!t.includes('duo-fit')&&t.includes('</style>')&&!(f.js||[]).some(([a])=>!t.includes(a))){
 t=t.replace('</style>',()=>'/* duo-fit */\n'+f.css+'\n</style>');for(const[a,b]of f.js||[])t=t.replace(a,()=>b)}
-t=bar(t,id);
+t=name(bar(t,id),id);
 if(!t.includes('duo-rail')){const i=t.lastIndexOf('</body>');t=i<0?t+RAIL:t.slice(0,i)+RAIL+t.slice(i)}
 return new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}})}catch(e){return raw}};
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
