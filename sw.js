@@ -1,4 +1,4 @@
-const V='shell-53f128a51f',SHELL=['./','manifest.webmanifest','icon.png'];
+const V='shell-f3888962c4',SHELL=['./','manifest.webmanifest','icon.png'];
 /* iPhone Duo 対応。保存済みのページ（暗号化した中身）は作り直さず、開くときに CSS を差し込む。
    元のアーティファクトにも同じ CSS を入れてあり、目印 duo-fit があるページには何もしない。 */
 /* 生化学マップと同じ形式：画面の端まで広げ、題名とボタンを上のバーに置く。目印は class="appbar" */
@@ -38,26 +38,42 @@ js:[["const wide=()=>innerWidth>=1000;","const mq=matchMedia('(min-width:900px)'
    閉じた横向きは右下にカメラがあるので 90px 上げる。左右逆に回したときは左の帯。寸法は safearea.info（Xcode 27.1）。
    cover のないページでは帯のすぐ左になる。ほかの端末や開いた画面では元の位置のまま。
    判定：iPhone で、画面の幅がページの幅より 40〜200px 広い（＝帯がある）か、右・左の片側だけ、または Duo を開いた縦向きの幅で上に24px以上の余白（safe-area）があるか、Duo の外側画面の幅のとき */
-const RAIL=`<style>#duo-rail{display:none}#duo-edge{position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+/* 見た目（12/29、本人の希望）：Duo では中身を帯の下まで、画面の両端いっぱいに広げる。上のバーと右のボタンは半透明のガラス風にし、
+   下へ読み進めると隠れ、上へ少し戻すか先頭で出る（html.bar-off）。先頭では元の地の色のまま（html.scrolled で切り替え）。
+   Apple の Liquid Glass そのものは Web から使えないので、背景のぼかしと縁の光で似せている */
+const GLASS=`html{--gl:light-dark(#ffffff94,#1d23278f);--gl-e:light-dark(#ffffffb3,#ffffff2e);--gl-s:inset 0 1px 0 light-dark(#ffffffd9,#ffffff40),inset 0 -1px 0 light-dark(#ffffff59,#ffffff14),0 3px 14px #00000026}
+.appbar,#read .bar,.sub{transition:transform .28s ease,background-color .2s,visibility .28s}
+html.scrolled .appbar,#read .bar{background:var(--gl)!important;-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:var(--gl-s)}
+html.scrolled .appbar :is(a,button):not([aria-pressed=true]){background:light-dark(#ffffff73,#ffffff1a);border-color:var(--gl-e)}
+html.bar-off :is(.appbar,#read .bar){transform:translateY(-110%);visibility:hidden}
+html.scrolled .sub{background:none}html.scrolled .sub>*{background:var(--gl);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border-color:var(--gl-e);box-shadow:var(--gl-s)}html.bar-off .sub{transform:translateY(-300%);visibility:hidden}
+#nowbar{transition:top .28s ease}html.bar-off #nowbar{top:env(safe-area-inset-top);clip-path:inset(-100px -100vmax 0)}
+#read .bar{position:absolute;inset:0 0 auto;z-index:2;border-bottom:0}#read #scroll{padding-top:var(--bar,calc(50px + max(6px,env(safe-area-inset-top))))}@media(min-width:900px){.open #read{position:relative}}
+html.duo body{padding-left:0;padding-right:0}html.duo .appbar{margin-left:0;margin-right:0}html.duo body>header{margin-left:0;margin-right:0;padding-left:max(5vw,16px);padding-right:max(5vw,16px)}html.duo body>main{max-width:none}html.duo #app{left:0;right:0}
+@media(prefers-reduced-transparency:reduce){html{--gl:light-dark(#fff,#1d2327)}}`;
+const RAIL=`<style>${GLASS}
+#duo-rail{display:none}#duo-edge{position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 html.duo #duo-rail{display:flex;flex-direction:column;gap:6px;position:fixed;right:6px;bottom:max(10px,env(safe-area-inset-bottom));z-index:20}
-#duo-rail button{all:unset;box-sizing:border-box;width:52px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;text-align:center;font:700 11.5px/1.2 -apple-system,"Hiragino Sans",sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;background:light-dark(#fffffff0,#262b2ff0);color:light-dark(#1b2328,#eef2f4);border:1px solid light-dark(#8b979e,#66737b);box-shadow:0 1px 5px #0004}
+#duo-rail button{all:unset;box-sizing:border-box;width:52px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;text-align:center;font:700 11.5px/1.2 -apple-system,"Hiragino Sans",sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;color:light-dark(#1b2328,#eef2f4)}
+#duo-rail{border-radius:18px;background:var(--gl);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:0 0 0 1px var(--gl-e),var(--gl-s)}
 #duo-rail button[data-big]{font-size:22px}#duo-rail button[aria-pressed=true]{background:light-dark(#1b2328,#eef2f4);color:light-dark(#fff,#1b2328)}
 #duo-rail button:focus-visible{outline:3px solid #2f7fd0;outline-offset:2px}#duo-rail button[hidden]{display:none}
 #duo-rail{transition:opacity .2s,visibility .2s}#duo-rail.away{opacity:0;visibility:hidden}
-html.duo #view{margin-right:56px}html.duo .leg{margin-right:62px;padding-right:0}html.duo #msg{left:12px;transform:none;max-width:calc(100vw - 20px - max(62px,env(safe-area-inset-right)))}html.duo form.bar{padding-right:max(0px,46px - env(safe-area-inset-right))}
+html.duo .leg{padding-right:max(66px,env(safe-area-inset-right))}html.duo #msg{left:12px;transform:none;max-width:calc(100vw - 20px - max(62px,env(safe-area-inset-right)))}html.duo form.bar{padding-right:max(0px,46px - env(safe-area-inset-right))}
 html.duo .duo-moved{display:none!important}
 html.duo-cam #duo-rail{bottom:90px}html.duo-cam #duo-rail:has(button:nth-child(5)):not(:has([data-big])){gap:4px}html.duo-cam #duo-rail:has(button:nth-child(5)):not(:has([data-big])) button{height:40px}html.duo-cam #duo-rail:has(button:nth-child(6)):not(:has([data-big])){z-index:40}html.duo{--rb:max(10px,env(safe-area-inset-bottom))}html.duo-cam{--rb:90px}html.duo:not(.duo-top) #duo-rail:has(button:nth-child(7)):not(:has([data-big])){gap:3px;z-index:40}html.duo:not(.duo-top) #duo-rail:has(button:nth-child(7)):not(:has([data-big])) button{height:min(48px,calc((100dvh - var(--rb) - 5px - 3px*var(--n))/var(--n)))}html.duo-left #duo-rail{right:auto;left:6px}
 html.duo-top{--bar:62px}html.duo-top #duo-rail{flex-direction:row;top:7px;bottom:auto;right:152px;z-index:40}
 html.duo-top #duo-rail:has(button:nth-child(6)):not(:has([data-big])){gap:3px}html.duo-top #duo-rail:has(button:nth-child(6)):not(:has([data-big])) button{width:45px;font-size:10.5px}html.duo-top #duo-rail:has(button:nth-child(7)):not(:has([data-big])) button{padding:0 3px;word-break:keep-all}html.duo-top:has(#want) .appbar h1{font-size:16px}
 html.duo-top :is(.appbar,#map>.top,#read .bar){height:62px;padding-top:0;padding-bottom:0;padding-left:22px}html.duo-top #read .bar a{margin-left:0}html.duo-top header:not(#x){padding-top:4px}html.duo-top header p{padding-right:124px}html.duo-top .appbar a{display:none}
-html:is(.duo-top,.duo-left) :is(#view,.leg){margin-right:0}html:is(.duo-top,.duo-left) form.bar{padding-right:0}</style>
+html.duo-top .leg{padding-right:16px}html.duo-left .leg{padding-right:16px;padding-left:max(66px,env(safe-area-inset-left))}html:is(.duo-top,.duo-left) form.bar{padding-right:0}</style>
 <script>(()=>{const H=document.documentElement,q=s=>document.querySelector(s),back=q('a[href="../"]');if(!back)return;
-let hold=0;const open=()=>!!q('.open #read'),L=[[back,()=>'一覧'],
+let hold=Date.now()+900;const open=()=>!!q('.open #read'),L=[[back,()=>'一覧'],
 [q('.appbar a[href="#bar"]'),()=>'探す'],...[['day','行く日'],['st','駅'],['ar','エリア'],['kd','種類']].map(([k,t])=>[q(\`[data-pk=\${k}]\`),()=>t]),[q('#want'),()=>'行きたい'],[q('#add'),()=>'追加'],[q('#sort'),e=>/^駅順/.test(e.textContent)?'駅順':'エリア順'],[q('#hide'),e=>/^行った所も/.test(e.textContent)?'済を表示':'済を隠す'],
 [q('#back'),()=>'マップ',open],[q('#zi'),()=>'+',()=>!open(),1],[q('#zo'),()=>'−',()=>!open(),1],[q('#za'),()=>'全体',()=>!open()]].filter(x=>x[0]);
 const r=document.createElement('nav');r.id='duo-rail';r.setAttribute('aria-label','ページの操作');
 const B=L.map(([e,t,on,big])=>{const b=document.createElement('button');b.type='button';if(big)b.dataset.big='';b.onclick=()=>{b.blur();hold=Date.now()+500;e.click();sync()};r.append(b);e.classList.add('duo-moved');return b});
-const sync=()=>{r.classList.remove('away');L.forEach(([e,t,on],i)=>{const b=B[i];b.replaceChildren(...(x=>{const i=x.endsWith('順')?x.length-1:2;return x.length>3?[x.slice(0,i),document.createElement('wbr'),x.slice(i)]:[x]})(t(e)));b.setAttribute('aria-label',i?e.getAttribute('aria-label')||e.textContent.trim():'一覧へ戻る');const p=e.getAttribute('aria-pressed');if(p)b.setAttribute('aria-pressed',p);b.hidden=!!on&&!on()});r.style.setProperty('--n',B.filter(b=>!b.hidden).length)};
+const off=v=>{r.classList.toggle('away',v);H.classList.toggle('bar-off',v)};
+const sync=()=>{off(false);L.forEach(([e,t,on],i)=>{const b=B[i];b.replaceChildren(...(x=>{const i=x.endsWith('順')?x.length-1:2;return x.length>3?[x.slice(0,i),document.createElement('wbr'),x.slice(i)]:[x]})(t(e)));b.setAttribute('aria-label',i?e.getAttribute('aria-label')||e.textContent.trim():'一覧へ戻る');const p=e.getAttribute('aria-pressed');if(p)b.setAttribute('aria-pressed',p);b.hidden=!!on&&!on()});r.style.setProperty('--n',B.filter(b=>!b.hidden).length)};
 const edge=document.createElement('i');edge.id='duo-edge';document.body.append(edge);
 let band='';
 const size=()=>{const w=H.clientWidth,h=innerHeight,g=screen.width-w,c=getComputedStyle(edge),[T,R,L0]=[c.paddingTop,c.paddingRight,c.paddingLeft].map(parseFloat),ip=/iPhone/.test(navigator.userAgent);
@@ -65,8 +81,10 @@ band=!ip?'':R>=70&&L0<20?'right':L0>=70&&R<20?'left':T>=24&&w>=600&&w<=760&&h>w?
 H.classList.toggle('duo',ip&&(!!band||(g>=40&&g<=200||[382,466,594].includes(w))));
 H.classList.toggle('duo-left',band==='left');H.classList.toggle('duo-top',band==='top');H.classList.toggle('duo-cam',band==='right'&&w>h&&w<760)};
 document.body.append(r);sync();size();addEventListener('resize',()=>{size();sync()});
-/* 帯の外にあるときだけ、読み進める間（下へ動かしたとき）は隠し、上へ少し戻すか、ページの先頭で出す */
-const last=new WeakMap();addEventListener('scroll',e=>{const t=e.target===document?document.scrollingElement:e.target;if(!t||t.clientHeight<innerHeight*.5)return;const y=t.scrollTop,o=last.get(t)??0;if(y<40||Date.now()<hold)r.classList.remove('away');else if(Math.abs(y-o)<8)return;else r.classList.toggle('away',!band&&y>o&&!r.contains(document.activeElement));last.set(t,y)},{capture:true,passive:true});
+/* 読み進める間（下へ動かしたとき）は隠し、上へ少し戻すか、ページの先頭で出す。末尾ではね返る動きは数えない */
+const last=new WeakMap();addEventListener('hashchange',()=>{hold=Date.now()+500;off(false)});addEventListener('scroll',e=>{const t=e.target===document?document.scrollingElement:e.target;if(!t||t.clientHeight<innerHeight*.5||t.closest('dialog'))return;const y=t.scrollTop,o=last.get(t)??0;H.classList.toggle('scrolled',y>4);if(y<40||Date.now()<hold)off(false);else if(Math.abs(y-o)<8||y+t.clientHeight>t.scrollHeight-2)return;else off(y>o&&!r.contains(document.activeElement));last.set(t,y)},{capture:true,passive:true});
+/* 地図は動かしている間だけ隠す */
+const v=q('#view');if(v){let d=null,tm;v.addEventListener('pointerdown',e=>{d=[e.clientX,e.clientY]},true);v.addEventListener('pointermove',e=>{if(d&&Math.hypot(e.clientX-d[0],e.clientY-d[1])>8){clearTimeout(tm);r.classList.add('away')}},true);for(const n of['pointerup','pointercancel'])addEventListener(n,()=>{if(!d)return;d=null;clearTimeout(tm);tm=setTimeout(()=>r.classList.remove('away'),600)},true)}
 const pk=q('[data-pk]');if(pk)new MutationObserver(()=>{hold=Date.now()+500;sync()}).observe(pk.parentNode,{subtree:true,attributes:true,attributeFilter:['aria-pressed','aria-label']});
 const m=q('#app');if(m)new MutationObserver(sync).observe(m,{attributes:true,attributeFilter:['class']})})()</script>`;
 const fit=async(r,id)=>{const f=FIT[id]||{css:''},raw=r.clone();try{let t=await r.text();
