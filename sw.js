@@ -1,4 +1,4 @@
-const V='shell-616849c789',SHELL=['./','split.html','manifest.webmanifest','icon.png'];
+const V='shell-cb549d5342',SHELL=['./','split.html','manifest.webmanifest','icon.png'];
 /* iPhone Duo 対応。保存済みのページ（暗号化した中身）は作り直さず、開くときに CSS を差し込む。
    元のアーティファクトにも同じ CSS を入れてあり、目印 duo-fit があるページには何もしない。 */
 /* 生化学マップと同じ形式：画面の端まで広げ、題名とボタンを上のバーに置く。目印は class="appbar" */
@@ -65,14 +65,15 @@ html.duo #duo-rail{display:flex;flex-direction:column;gap:6px;position:fixed;rig
 html.duo .leg{padding-right:max(66px,env(safe-area-inset-right))}html.duo #msg{left:12px;transform:none;max-width:calc(100vw - 20px - max(62px,env(safe-area-inset-right)))}html.duo form.bar{padding-right:max(0px,46px - env(safe-area-inset-right))}
 html.duo .duo-moved{display:none!important}
 html.duo-cam #duo-rail{bottom:90px}html.duo-cam #duo-rail:has(button:nth-child(5)):not(:has([data-big])){gap:4px}html.duo-cam #duo-rail:has(button:nth-child(5)):not(:has([data-big])) button{height:40px}html.duo-cam #duo-rail:has(button:nth-child(6)):not(:has([data-big])){z-index:40}html.duo{--rb:max(10px,env(safe-area-inset-bottom))}html.duo-cam{--rb:90px}html.duo:not(.duo-top) #duo-rail:has(button:nth-child(7)):not(:has([data-big])){gap:3px;z-index:40}html.duo:not(.duo-top) #duo-rail:has(button:nth-child(7)):not(:has([data-big])) button{height:min(48px,calc((100dvh - var(--rb) - 5px - 3px*var(--n))/var(--n)))}html.duo-left #duo-rail{right:auto;left:6px}
+@media(max-height:560px){html.duo:not(.duo-top) #duo-rail:has(button:nth-child(9)):not(:has([data-big])){display:grid;grid-template-columns:38px 38px;right:3px}html.duo-left:not(.duo-top) #duo-rail:has(button:nth-child(9)):not(:has([data-big])){right:auto;left:3px}html.duo:not(.duo-top) #duo-rail:has(button:nth-child(9)):not(:has([data-big])) button{width:38px;font-size:11px;padding:0 2px;word-break:keep-all;height:min(46px,calc((100dvh - var(--rb) - 20px)/5))}}
 html.duo-top{--bar:62px}html.duo-top #duo-rail{flex-direction:row;top:7px;bottom:auto;right:152px;z-index:40}
-html.duo-top #duo-rail:has(button:nth-child(6)):not(:has([data-big])){gap:3px}html.duo-top #duo-rail:has(button:nth-child(6)):not(:has([data-big])) button{width:45px;font-size:10.5px}html.duo-top #duo-rail:has(button:nth-child(7)):not(:has([data-big])) button{padding:0 3px;word-break:keep-all}html.duo-top:has(#want) .appbar h1{font-size:16px}
+html.duo-top #duo-rail:has(button:nth-child(6)):not(:has([data-big])){gap:3px}html.duo-top #duo-rail:has(button:nth-child(6)):not(:has([data-big])) button{width:45px;font-size:10.5px}html.duo-top #duo-rail:has(button:nth-child(7)):not(:has([data-big])) button{padding:0 3px;word-break:keep-all}html.duo-top #duo-rail:has(button:nth-child(9)):not(:has([data-big])){gap:2px}html.duo-top #duo-rail:has(button:nth-child(9)):not(:has([data-big])) button{width:38px;padding:0 2px;font-size:10.5px}html.duo-top:has(#want) .appbar h1{font-size:16px}
 html.duo-top :is(.appbar,#map>.top,#read .bar){height:62px;padding-top:0;padding-bottom:0;padding-left:22px}html.duo-top #read .bar a{margin-left:0}html.duo-top header:not(#x){padding-top:4px}html.duo-top header p{padding-right:124px}html.duo-top .appbar a{display:none}
 html.duo-top .leg{padding-right:16px}html.duo-left .leg{padding-right:16px;padding-left:max(66px,env(safe-area-inset-left))}html:is(.duo-top,.duo-left) form.bar{padding-right:0}</style>
 <script>(()=>{const H=document.documentElement,q=s=>document.querySelector(s),back=q('a[href="../"]');if(!back)return;
 const PANE=self!==top;if(PANE)try{top.pane(self)}catch(e){}
 let hold=Date.now()+900;const open=()=>!!q('.open #read'),L=[[back,()=>'一覧'],
-[q('.appbar a[href="#bar"]'),()=>'探す'],...[['day','行く日'],['st','駅'],['ar','エリア'],['kd','種類']].map(([k,t])=>[q(\`[data-pk=\${k}]\`),()=>t]),[q('#want'),()=>'行きたい'],[q('#add'),()=>'追加'],[q('#sort'),e=>/^駅順/.test(e.textContent)?'駅順':'エリア順'],[q('#hide'),e=>/^行った所も/.test(e.textContent)?'済を表示':'済を隠す'],
+[q('.appbar a[href="#bar"]'),()=>'探す'],...[['day','行く日'],['st','駅'],['ar','エリア'],['kd','種類']].map(([k,t])=>[q(\`[data-pk=\${k}]\`),()=>t]),[q('button#only'),()=>'営業のみ'],[q('#want'),()=>'行きたい'],[q('#share'),()=>'★共有'],[q('#add'),()=>'追加'],[q('#sort'),e=>/^駅順/.test(e.textContent)?'駅順':'エリア順'],[q('#hide'),e=>/^行った所も/.test(e.textContent)?'済を表示':'済を隠す'],
 [q('#back'),()=>'マップ',open],[q('#zi'),()=>'+',()=>!open(),1],[q('#zo'),()=>'−',()=>!open(),1],[q('#za'),()=>'全体',()=>!open()]].filter(x=>x[0]);
 const r=document.createElement('nav');r.id='duo-rail';r.setAttribute('aria-label','ページの操作');
 const B=L.map(([e,t,on,big])=>{const b=document.createElement('button');b.type='button';if(big)b.dataset.big='';b.onclick=()=>{b.blur();hold=Date.now()+500;e.click();sync()};r.append(b);e.classList.add('duo-moved');return b});
