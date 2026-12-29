@@ -4,9 +4,9 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"Hiragino Sans",sans-serif}main{max-width:560px;margin:auto;padding:12px 18px 60px}h1{font-size:26px;margin:0 0 18px}
 .d{display:flex;margin:10px 0;background:var(--card);border:1px solid var(--line);border-radius:10px}.d a{flex:1;min-width:0;padding:16px;color:inherit;text-decoration:none;font-weight:700;font-size:17px}
 input,button{font:inherit;width:100%;min-height:48px;border-radius:8px;border:1px solid var(--line);padding:8px 12px;background:var(--card);color:var(--ink)}button{background:var(--ac);color:var(--bg);font-weight:700;border:0;margin-top:10px}button:disabled{opacity:.5}
-#up{background:none;color:var(--ac);border:1px solid var(--line);margin-top:22px}p{color:var(--sub);font-size:14px}.d button{flex:none;display:flex;align-items:center;justify-content:center;width:auto;min-width:56px;margin:0;padding:0 14px;background:none;color:var(--ac);font-size:15px}.d svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#up,#sp{background:none;color:var(--ac);border:1px solid var(--line);margin-top:10px}#sp{margin-top:22px}p{color:var(--sub);font-size:14px}.d button{flex:none;display:flex;align-items:center;justify-content:center;width:auto;min-width:56px;margin:0;padding:0 14px;background:none;color:var(--ac);font-size:15px}.d svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #ar{margin-top:18px}#ar summary{padding:10px 2px;color:var(--sub);font-size:15px;cursor:pointer}[hidden]{display:none!important}
-@media(max-height:420px){main{padding-top:6px}}@media(min-width:900px) and (max-width:999px){main{max-width:none;padding-inline:32px}#docs,#ad{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}form,#up{max-width:calc(50% - 16px)}}
+@media(max-height:420px){main{padding-top:6px}}@media(min-width:900px) and (max-width:999px){main{max-width:none;padding-inline:32px}#docs,#ad{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}form,#up,#sp{max-width:calc(50% - 16px)}}
 :root{--bar:calc(50px + max(6px,env(safe-area-inset-top)))}
 body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .appbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:8px;margin:0 calc(-1*env(safe-area-inset-right)) 0 calc(-1*env(safe-area-inset-left));padding:max(6px,env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 6px calc(16px + env(safe-area-inset-left));background:var(--bg)}
@@ -18,6 +18,7 @@ body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-a
 <div id="docs" hidden></div>
 <details id="ar" hidden><summary id="as"></summary><div id="ad"></div></details>
 <form id="f" hidden><label for="k" id="l">合言葉</label><input id="k" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button id="go">この端末に保存する</button></form>
+<button id="sp" type="button" hidden>2画面で開く</button>
 <button id="up" type="button" hidden>最新を取り込む</button><p id="m" role="status">確認しています…</p></main>
 <script>
 const $=i=>document.getElementById(i),say=t=>$('m').textContent=t,un=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
@@ -35,13 +36,13 @@ const list=async()=>{const x=await get('meta'),s=new Set(await get('arch')||[]),
 const names=async()=>{try{const n=new Map((await(await net('meta.json')).json()).docs.map(d=>[d.id,d.name]));let c=false;
  await idb('readwrite',s=>{const q=s.get('meta');q.onsuccess=()=>{const x=q.result;for(const d of x.docs)if(n.has(d.id)&&n.get(d.id)!==d.name){d.name=n.get(d.id);c=true}if(c)s.put(x,'meta')};return q});if(c)await list()}catch(e){}};
 const show=async()=>{const x=await get('meta');if(!x)return false;const c=await caches.open('docs');for(const d of x.docs)if(!await c.match(new URL('p/'+d.id+'.html',location)))return false;
- await list();$('docs').hidden=$('up').hidden=false;$('f').hidden=true;say('保存済み（'+x.built+' 時点の内容）。圏外でも開けます。');return true};
+ await list();$('docs').hidden=$('sp').hidden=$('up').hidden=false;$('f').hidden=true;say('保存済み（'+x.built+' 時点の内容）。圏外でも開けます。');return true};
 // 合言葉はページごとに変えられる（docs[].salt があればそのページ専用）。鍵は salt ごとに keys に持つ
 let X=null,K=null,ask=null;const got=new Map(),sl=(d,x)=>d.salt||x.salt;
 const load=async()=>{K=await get('keys');if(!K){K={};const k=await get('key'),o=await get('meta');if(k&&o)K[o.salt]=k}};
 const open1=async(d,key)=>{if(!got.has(d.id))got.set(d.id,new Uint8Array(await(await net(d.file)).arrayBuffer()));const b=got.get(d.id);return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:new TextEncoder().encode(d.id)},key,b.slice(12))};
 const next=async()=>{const need=X.docs.find(d=>!K[sl(d,X)]);
- if(need){ask=sl(need,X);const own=!!need.salt;$('l').textContent=own?'「'+need.name+'」の新しい合言葉':'合言葉';$('k').value='';$('f').hidden=false;$('up').hidden=true;say(own?'「'+need.name+'」だけ合言葉が変わりました。新しい合言葉を1回入れてください。':'最初の1回だけ、合言葉を入れてください。');return}
+ if(need){ask=sl(need,X);const own=!!need.salt;$('l').textContent=own?'「'+need.name+'」の新しい合言葉':'合言葉';$('k').value='';$('f').hidden=false;$('sp').hidden=$('up').hidden=true;say(own?'「'+need.name+'」だけ合言葉が変わりました。新しい合言葉を1回入れてください。':'最初の1回だけ、合言葉を入れてください。');return}
  const out=[];for(const d of X.docs){say(`保存しています… ${out.length+1} / ${X.docs.length}`);out.push([d.id,await open1(d,K[sl(d,X)])])}
  const c=await caches.open('docs');for(const[id,b]of out)await c.put(new URL('p/'+id+'.html',location),new Response(b,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
  await put('keys',K);await put('meta',X);got.clear();await navigator.serviceWorker.ready;navigator.storage?.persist?.();await show()};
@@ -49,6 +50,8 @@ const begin=async()=>{X=await(await net('meta.json')).json();got.clear();await l
 const err=e=>say(e.name==='OperationError'?'合言葉が違います。':'保存できませんでした。電波のある所でもう一度試してください。');
 $('f').onsubmit=async e=>{e.preventDefault();$('go').disabled=true;try{say('確かめています…');if(!X){await begin();ask=sl(X.docs.find(d=>!K[sl(d,X)])||X.docs[0],X)}
  const key=await derive($('k').value,{salt:ask,iter:X.iter});await open1(X.docs.find(d=>sl(d,X)===ask),key);K[ask]=key;await next()}catch(e){err(e)}$('go').disabled=false};
+// 2画面（split.html）の中では、この一覧が片側に出る
+const PANE=self!==top;if(PANE){$('sp').textContent='1画面に戻す';try{top.pane(self)}catch(e){}}$('sp').onclick=()=>{top.location.href=new URL(PANE?'./':'split.html',location)};
 $('up').onclick=async()=>{$('up').disabled=true;try{say('確認しています…');const old=await get('meta');await begin();if(X.v===old.v)say('すでに最新です（'+old.built+' 時点）。');else await next()}catch(e){err(e)}$('up').disabled=false};
 (async()=>{if(!('serviceWorker'in navigator))return say('このブラウザでは保存できません。Safari の通常タブで開いてください。');try{await navigator.serviceWorker.register('sw.js');if(await show())names();else{$('f').hidden=false;say('最初の1回だけ、電波のある所で合言葉を入れてください（約14MB）。')}}catch(e){say('この開き方では保存できません。プライベートブラウズを切り、Safari の通常タブで開いてください。')}})();
 </script></body></html>

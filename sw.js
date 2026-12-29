@@ -1,4 +1,4 @@
-const V='shell-f3888962c4',SHELL=['./','manifest.webmanifest','icon.png'];
+const V='shell-616849c789',SHELL=['./','split.html','manifest.webmanifest','icon.png'];
 /* iPhone Duo 対応。保存済みのページ（暗号化した中身）は作り直さず、開くときに CSS を差し込む。
    元のアーティファクトにも同じ CSS を入れてあり、目印 duo-fit があるページには何もしない。 */
 /* 生化学マップと同じ形式：画面の端まで広げ、題名とボタンを上のバーに置く。目印は class="appbar" */
@@ -17,6 +17,9 @@ fes:{h:'<h1>グラブルフェス2026 しおり</h1>',a:'<a href="#map">MAP</a>'
 tokyo:{h:'<h1>東京の行きたいところリスト</h1>',a:'<a href="#bar">探す</a>',css:barCss('var(--sky)',`html{scroll-padding-top:var(--bar)}header{margin:0 calc(-1*env(safe-area-inset-right)) 0 calc(-1*env(safe-area-inset-left));padding:10px calc(max(5vw,16px) + env(safe-area-inset-right)) 0 calc(max(5vw,16px) + env(safe-area-inset-left))}#msg{bottom:calc(18px + env(safe-area-inset-bottom))}`)}};
 /* 棚での呼び名。保存済みのページの題名を、開くときに置き換える（元のアーティファクトの題名は変えない） */
 const NAME={tokyo:['東京の行きたいところリスト','旅行リスト'],note:['ノート','実験ノート']};
+/* 2画面（split.html）の中のページ。端末の余白は親が渡す（--sa-*）。片方で付けた「行った」などを、もう片方が古い内容で上書きしないようにもする */
+const pane=t=>t.replace(/env\(safe-area-inset-(top|right|bottom|left)\)/g,'var(--sa-$1,0px)').replace('const fire=()=>cb&&cb(',x=>"addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){m=new Map(JSON.parse(e.newValue));fire()}});"+x);
+const html=t=>new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}});
 const name=(t,id)=>{const n=NAME[id];if(n)for(const g of['title','h1'])t=t.replace(`<${g}>${n[0]}</${g}>`,`<${g}>${n[1]}</${g}>`);return t};
 const bar=(t,id)=>{const b=BAR[id];if(!b||!t.includes(BACK))return t;
 if(t.includes('<div class="appbar">'+b.h))return t.replace(BACK,'').replace('<div class="appbar">'+b.h,x=>x+LIST);
@@ -67,6 +70,7 @@ html.duo-top #duo-rail:has(button:nth-child(6)):not(:has([data-big])){gap:3px}ht
 html.duo-top :is(.appbar,#map>.top,#read .bar){height:62px;padding-top:0;padding-bottom:0;padding-left:22px}html.duo-top #read .bar a{margin-left:0}html.duo-top header:not(#x){padding-top:4px}html.duo-top header p{padding-right:124px}html.duo-top .appbar a{display:none}
 html.duo-top .leg{padding-right:16px}html.duo-left .leg{padding-right:16px;padding-left:max(66px,env(safe-area-inset-left))}html:is(.duo-top,.duo-left) form.bar{padding-right:0}</style>
 <script>(()=>{const H=document.documentElement,q=s=>document.querySelector(s),back=q('a[href="../"]');if(!back)return;
+const PANE=self!==top;if(PANE)try{top.pane(self)}catch(e){}
 let hold=Date.now()+900;const open=()=>!!q('.open #read'),L=[[back,()=>'一覧'],
 [q('.appbar a[href="#bar"]'),()=>'探す'],...[['day','行く日'],['st','駅'],['ar','エリア'],['kd','種類']].map(([k,t])=>[q(\`[data-pk=\${k}]\`),()=>t]),[q('#want'),()=>'行きたい'],[q('#add'),()=>'追加'],[q('#sort'),e=>/^駅順/.test(e.textContent)?'駅順':'エリア順'],[q('#hide'),e=>/^行った所も/.test(e.textContent)?'済を表示':'済を隠す'],
 [q('#back'),()=>'マップ',open],[q('#zi'),()=>'+',()=>!open(),1],[q('#zo'),()=>'−',()=>!open(),1],[q('#za'),()=>'全体',()=>!open()]].filter(x=>x[0]);
@@ -77,9 +81,9 @@ const sync=()=>{off(false);L.forEach(([e,t,on],i)=>{const b=B[i];b.replaceChildr
 const edge=document.createElement('i');edge.id='duo-edge';document.body.append(edge);
 let band='';
 const size=()=>{const w=H.clientWidth,h=innerHeight,g=screen.width-w,c=getComputedStyle(edge),[T,R,L0]=[c.paddingTop,c.paddingRight,c.paddingLeft].map(parseFloat),ip=/iPhone/.test(navigator.userAgent);
-band=!ip?'':R>=70&&L0<20?'right':L0>=70&&R<20?'left':T>=24&&w>=600&&w<=760&&h>w?'top':'';
-H.classList.toggle('duo',ip&&(!!band||(g>=40&&g<=200||[382,466,594].includes(w))));
-H.classList.toggle('duo-left',band==='left');H.classList.toggle('duo-top',band==='top');H.classList.toggle('duo-cam',band==='right'&&w>h&&w<760)};
+band=!ip&&!PANE?'':R>=70&&L0<20?'right':L0>=70&&R<20?'left':T>=24&&w>=600&&w<=760&&(PANE?top.innerHeight>w:h>w)?'top':'';
+H.classList.toggle('duo',PANE||ip&&(!!band||(g>=40&&g<=200||[382,466,594].includes(w))));
+H.classList.toggle('duo-left',band==='left');H.classList.toggle('duo-top',band==='top');H.classList.toggle('duo-cam',band==='right'&&(PANE?top.innerWidth>top.innerHeight&&top.innerWidth<760:w>h&&w<760))};
 document.body.append(r);sync();size();addEventListener('resize',()=>{size();sync()});
 /* 読み進める間（下へ動かしたとき）は隠し、上へ少し戻すか、ページの先頭で出す。末尾ではね返る動きは数えない */
 const last=new WeakMap();addEventListener('hashchange',()=>{hold=Date.now()+500;off(false)});addEventListener('scroll',e=>{const t=e.target===document?document.scrollingElement:e.target;if(!t||t.clientHeight<innerHeight*.5||t.closest('dialog'))return;const y=t.scrollTop,o=last.get(t)??0;H.classList.toggle('scrolled',y>4);if(y<40||Date.now()<hold)off(false);else if(Math.abs(y-o)<8||y+t.clientHeight>t.scrollHeight-2)return;else off(y>o&&!r.contains(document.activeElement));last.set(t,y)},{capture:true,passive:true});
@@ -96,4 +100,4 @@ return new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}})}cat
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>{let was=false;e.waitUntil(caches.keys().then(k=>{const o=k.filter(x=>x.startsWith('shell-')&&x!==V);was=!!o.length;return Promise.all(o.map(x=>caches.delete(x)))}).then(()=>self.clients.claim()).then(()=>{if(was)self.clients.matchAll({type:'window'}).then(c=>c.forEach(w=>{if(!/\/p\//.test(w.url))w.navigate(w.url).catch(()=>{})}))}))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url),p=u.pathname.match(/\/p\/(\w+)\.html$/);if(e.request.method!=='GET'||u.origin!==location.origin||/\.enc$|meta\.json$/.test(u.pathname))return;
-e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r?(p?fit(r,p[1]):r):(e.request.mode==='navigate'&&/\/p\//.test(u.pathname)?Response.redirect(new URL('./',self.registration.scope)):fetch(e.request))))});
+e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r?Promise.resolve(p?fit(r,p[1]):r).then(async r=>e.request.destination==='iframe'?html(pane(await r.text())):r):(e.request.mode==='navigate'&&/\/p\//.test(u.pathname)?Response.redirect(new URL('./',self.registration.scope)):fetch(e.request))))});

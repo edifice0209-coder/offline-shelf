@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>オフライン棚 2画面</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="オフライン棚">
+<style>:root{color-scheme:light dark}html,body{margin:0;height:100%;overflow:hidden;background:light-dark(#aeb9bf,#4a565d)}
+/* 横長なら左右、縦長なら上下。半分ずつなので、開いた iPhone Duo の横向きでは境目が折り目に重なる */
+body{position:fixed;inset:0;display:flex;gap:4px}@media(orientation:portrait){body{flex-direction:column}}
+iframe{flex:1 1 0;min-width:0;min-height:0;width:100%;border:0;background:light-dark(#f4f6f7,#14181b)}
+#e{position:fixed;visibility:hidden;width:0;height:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}</style></head><body><iframe title="1つ目の画面"></iframe><iframe title="2つ目の画面"></iframe><i id="e"></i>
+<script>
+const F=[...document.querySelectorAll('iframe')],KEY='shelf-split',mq=matchMedia('(orientation:portrait)');
+// 端末の余白（時計・カメラの帯）は、その帯に接している側の画面だけに渡す。各ページは読み込み時に pane(window) を呼ぶ
+window.pane=w=>{const i=F.findIndex(f=>f.contentWindow===w);if(i<0)return;const c=getComputedStyle(document.getElementById('e')),off=mq.matches?['Bottom','Top'][i]:['Right','Left'][i];
+for(const k of['Top','Right','Bottom','Left'])w.document.documentElement.style.setProperty('--sa-'+k.toLowerCase(),k===off?'0px':c['padding'+k])};
+const all=()=>F.forEach(f=>{pane(f.contentWindow);f.contentWindow.dispatchEvent(new Event('resize'))});addEventListener('resize',all);mq.addEventListener('change',all);
+// 前回の組み合わせを覚えておき、次に開いたときに戻す
+const base=new URL('./',location).href,ok=u=>typeof u==='string'&&/^p\/\w+\.html(#.*)?$/.test(u)?u:'./';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(F.map(f=>ok(f.contentWindow.location.href.replace(base,'')))))}catch(e){}};
+let was=[];try{was=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+F.forEach((f,i)=>{f.addEventListener('load',()=>{if(F.every(x=>x.contentWindow.location.href!=='about:blank'))save()});f.src=ok(was[i])});
+addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+</script></body></html>
